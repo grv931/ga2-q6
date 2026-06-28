@@ -9,27 +9,21 @@ app = FastAPI()
 startup_time = time.time()
 logs = []
 
-# Prometheus counter
 http_requests_total = Counter(
     "http_requests_total",
     "Total HTTP requests"
 )
 
-
 @app.middleware("http")
-async def metrics_and_logs(request: Request, call_next):
-    request_id = str(uuid.uuid4())
-
+async def middleware(request: Request, call_next):
     http_requests_total.inc()
 
-    log_entry = {
+    logs.append({
         "level": "INFO",
         "ts": time.time(),
         "path": request.url.path,
-        "request_id": request_id
-    }
-
-    logs.append(log_entry)
+        "request_id": str(uuid.uuid4())
+    })
 
     response = await call_next(request)
     return response
@@ -37,10 +31,6 @@ async def metrics_and_logs(request: Request, call_next):
 
 @app.get("/work")
 def work(n: int):
-    # Simulate work
-    for _ in range(n):
-        pass
-
     return {
         "email": "22f3003274@ds.study.iitm.ac.in",
         "done": n
@@ -50,7 +40,7 @@ def work(n: int):
 @app.get("/metrics")
 def metrics():
     return PlainTextResponse(
-        generate_latest().decode("utf-8"),
+        generate_latest().decode(),
         media_type=CONTENT_TYPE_LATEST
     )
 
